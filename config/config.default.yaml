@@ -1,0 +1,79 @@
+# Baby Watcher - default configuration
+# All numbers are STARTING GUESSES. Tune them using the event log after a few real nights.
+# Override any value by creating config.yaml (it is merged on top of this file).
+
+sensitivity:
+  preset: normal            # low | normal | high
+  presets:                  # multipliers applied to thresholds and durations below
+    low:    { score_mult: 1.3, duration_mult: 1.5 }   # fewer alerts, slower to react
+    normal: { score_mult: 1.0, duration_mult: 1.0 }
+    high:   { score_mult: 0.7, duration_mult: 0.7 }   # more alerts, faster to react
+
+detector:
+  fps: 5                    # frames analysed per second (lower = cooler iPad, less battery)
+  motion:
+    # Motion score is 0-100, computed once per second from:
+    #   head displacement (relative to head width) and body pixel change inside the bed region.
+    smoothing_window_s: 3
+    active_threshold: 15    # score at or above this counts as "moving"
+    calm_threshold: 8       # score must fall below this to count as "settled" (hysteresis)
+  baseline:
+    learn_minutes: 20       # watch normal sleep movement after arming
+    adaptive: true          # threshold = max(default, baseline_p95 * baseline_mult)
+    baseline_mult: 1.5
+  arming_delay_s: 120       # ignore everything for 2 min after "Start" so the parent can leave
+  pause_if_second_person: true   # parent enters the room -> pause alerts until they leave
+
+tiers:
+  stirring:                 # Tier 1: quiet "take a look" notification
+    min_active_s: 2         # moving at least this long
+    max_active_s: 15        # ...but not longer than this (longer becomes Tier 2)
+    cooldown_min: 5         # at most one Tier 1 notification per this period
+  waking:                   # Tier 2: loud alert, bypasses silent mode
+    sustained_active_s: 15  # continuously active for this long, OR
+    window_s: 30
+    active_in_window_s: 20  # active for 20 of the last 30 seconds, OR
+    repeat_stirs: 3         # this many stirs...
+    repeat_window_min: 5    # ...within this many minutes
+  urgent:                   # Tier 3: loud alert immediately
+    sitting_torso_angle_deg: 45   # torso more than this above horizontal
+    sitting_hold_s: 3
+    out_of_bed_hold_s: 5          # body absent from bed region after being present
+    cry:
+      enabled: true
+      window_s: 10
+      cry_seconds_in_window: 5
+      min_confidence: 0.6
+
+audio:
+  enabled: true
+  level_above_baseline_db: 12     # ignore sound unless this much louder than room noise
+
+live_view:
+  enabled: true
+  method: webrtc              # webrtc | hls (WebRTC preferred for low latency)
+  max_latency_ms: 500         # target latency for the live stream
+  resolution: 720p            # 480p | 720p | 1080p (lower = less battery on iPad)
+  night_mode: auto            # auto | on | off (auto uses ambient light sensor)
+  auto_open_on_alert: true    # alert notification deep-links into the live view
+  idle_timeout_min: 10        # stop streaming if parent hasn't interacted in this long
+  snapshot_on_demand: true    # parent can grab a still from the stream
+  two_way_audio: false        # microphone from iPhone to iPad speaker (future, off by default)
+
+notifications:
+  provider: pushover
+  stirring: { priority: -1 }                       # quiet, no sound, includes snapshot
+  waking:   { priority: 2, retry_s: 60, expire_s: 1800 }   # repeats every 60s until acknowledged
+  urgent:   { priority: 2, retry_s: 30, expire_s: 1800 }
+  attach_snapshot: true
+  deep_link_to_live_view: true    # tapping the alert opens the live stream
+  escalate_if_unacknowledged_s: 120   # then notify the secondary contact (if configured)
+
+health:
+  heartbeat_interval_s: 60
+  missed_heartbeats_before_alert: 3   # monitor offline ~3 min -> loud alert
+  low_battery_alert_percent: 20
+
+logging:
+  keep_event_log: true        # every stir / wake / alert with timestamp, scores and snapshot
+  keep_days: 14
