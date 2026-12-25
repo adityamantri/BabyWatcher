@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Baby Watcher</title>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #1a1a2e;
+      --surface: #16213e;
+      --surface-raised: #1e2d4d;
+      --text: #e8e8e8;
+      --text-dim: #8b8fa3;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --red: #ef4444;
+      --blue: #60a5fa;
+      --radius: 16px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .screen { display: none; flex-direction: column; align-items: center; min-height: 100dvh; padding: 24px 20px; }
+    .screen.active { display: flex; }
+
+    /* Home screen */
+    #home { justify-content: center; gap: 32px; text-align: center; }
+    #home h1 { font-size: 32px; font-weight: 700; }
+    #home p { color: var(--text-dim); font-size: 15px; line-height: 1.5; max-width: 320px; }
+    .mode-buttons { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 320px; }
+    .mode-btn {
+      display: flex; align-items: center; gap: 16px;
+      padding: 20px 24px;
+      background: var(--surface);
+      border: 2px solid var(--surface-raised);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 18px; font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+    .mode-btn:active { transform: scale(0.97); }
+    .mode-btn .icon { font-size: 32px; }
+    .mode-btn .label small { display: block; font-size: 13px; font-weight: 400; color: var(--text-dim); margin-top: 2px; }
+    .mode-btn.camera:hover, .mode-btn.camera:active { border-color: var(--blue); }
+    .mode-btn.monitor:hover, .mode-btn.monitor:active { border-color: var(--green); }
+
+    /* Camera screen */
+    #camera-screen { padding: 0; gap: 0; }
+    .camera-header {
+      width: 100%; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface);
+      z-index: 10;
+    }
+    .camera-header .back { background: none; border: none; color: var(--text-dim); font-size: 15px; cursor: pointer; padding: 8px; }
+    .room-code-display {
+      background: var(--surface-raised);
+      padding: 6px 16px; border-radius: 8px;
+      font-size: 20px; font-weight: 700; letter-spacing: 4px;
+      color: var(--blue);
+    }
+    .video-container {
+      position: relative; width: 100%; flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      background: #000; overflow: hidden;
+    }
+    .video-container video {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .video-container canvas { display: none; }
+    .camera-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 20px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.8));
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tier-badge {
+      padding: 6px 16px; border-radius: 20px;
+      font-size: 14px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .tier-sleeping { background: rgba(74,222,128,0.2); color: var(--green); }
+    .tier-stirring { background: rgba(251,191,36,0.2); color: var(--amber); }
+    .tier-waking { background: rgba(251,146,60,0.2); color: var(--orange); }
+    .tier-urgent { background: rgba(239,68,68,0.2); color: var(--red); }
+    .motion-score { font-size: 13px; color: var(--text-dim); }
+    .connection-status {
+      font-size: 13px; display: flex; align-items: center; gap: 6px;
+    }
+    .connection-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-red { background: var(--red); }
+    .arming-overlay {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      z-index: 20;
+    }
+    .arming-overlay.hidden { display: none; }
+    .arming-countdown {
+      font-size: 72px; font-weight: 700; color: var(--blue);
+    }
+    .arming-text { color: var(--text-dim); font-size: 16px; }
+    .start-btn {
+      margin-top: 16px; padding: 16px 48px;
+      background: var(--blue); color: #fff;
+      border: none; border-radius: var(--radius);
+      font-size: 18px; font-weight: 600; cursor: pointer;
+    }
+    .start-btn:active { opacity: 0.8; }
+    .start-btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* Monitor screen */
+    #monitor-screen { padding: 0; gap: 0; }
+    .monitor-header {
+      width: 100%; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface); z-index: 10;
+    }
+    .monitor-header .back { background: none; border: none; color: var(--text-dim); font-size: 15px; cursor: pointer; padding: 8px; }
+    .connect-form {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 24px;
+      padding: 40px 20px;
+    }
+    .connect-form h2 { font-size: 24px; }
+    .connect-form p { color: var(--text-dim); font-size: 14px; text-align: center; }
+    .code-input {
+      background: var(--surface);
+      border: 2px solid var(--surface-raised);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 32px; font-weight: 700;
+      letter-spacing: 8px; text-align: center;
+      padding: 16px 24px; width: 220px;
+      outline: none;
+    }
+    .code-input:focus { border-color: var(--blue); }
+    .code-input::placeholder { color: var(--text-dim); letter-spacing: 4px; font-size: 20px; }
+    .connect-btn {
+      padding: 16px 48px;
+      background: var(--green); color: #1a1a2e;
+      border: none; border-radius: var(--radius);
+      font-size: 18px; font-weight: 600; cursor: pointer;
+    }
+    .connect-btn:active { opacity: 0.8; }
+    .connect-btn:disabled { opacity: 0.4; }
+    .monitor-view { display: none; flex-direction: column; width: 100%; flex: 1; }
+    .monitor-view.active { display: flex; }
+    .monitor-video-container {
+      position: relative; width: 100%; flex: 1;
+      background: #000; display: flex; align-items: center; justify-content: center;
+    }
+    .monitor-video-container video {
+      width: 100%; height: 100%; object-fit: contain;
+    }
+    .no-video-msg {
+      position: absolute; color: var(--text-dim); font-size: 14px;
+      text-align: center; padding: 20px;
+    }
+    .monitor-status-panel {
+      width: 100%; padding: 20px;
+      background: var(--surface);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .monitor-tier-row {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .monitor-tier-badge {
+      padding: 10px 24px; border-radius: 24px;
+      font-size: 18px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .monitor-actions { display: flex; gap: 12px; }
+    .action-btn {
+      padding: 10px 20px; border-radius: 12px;
+      border: none; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .action-btn.test { background: var(--surface-raised); color: var(--text); }
+    .action-btn.dismiss { background: var(--red); color: white; display: none; }
+    .action-btn.dismiss.visible { display: block; }
+    .monitor-info { font-size: 13px; color: var(--text-dim); display: flex; justify-content: space-between; }
+
+    /* Alert animation */
+    @keyframes pulse-alert {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .alert-active { animation: pulse-alert 1s ease-in-out infinite; }
+
+    /* Connecting spinner */
+    .connecting-msg {
+      display: flex; align-items: center; gap: 12px;
+      color: var(--text-dim); font-size: 14px;
+    }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid var(--surface-raised);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg { color: var(--red); font-size: 14px; text-align: center; max-width: 300px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Home Screen -->
+  <div id="home" class="screen active">
+    <div>
+      <h1>&#128118; Baby Watcher</h1>
+      <p style="margin-top:8px;">Set up one device as the camera in the baby's room. Use another device to monitor and get alerts.</p>
+    </div>
+    <div class="mode-buttons">
+      <button class="mode-btn camera" onclick="app.showCamera()">
+        <span class="icon">&#127909;</span>
+        <span class="label">Set Up Camera<small>Put this device in the baby's room</small></span>
+      </button>
+      <button class="mode-btn monitor" onclick="app.showMonitor()">
+        <span class="icon">&#128242;</span>
+        <span class="label">Monitor Baby<small>Get alerts on this device</small></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Camera Screen -->
+  <div id="camera-screen" class="screen">
+    <div class="camera-header">
+      <button class="back" onclick="app.goHome()">&larr; Back</button>
+      <div>
+        <span style="color:var(--text-dim);font-size:13px;">Room Code: </span>
+        <span class="room-code-display" id="room-code">----</span>
+      </div>
+    </div>
+    <div class="video-container">
+      <video id="camera-video" autoplay playsinline muted></video>
+      <canvas id="detect-canvas"></canvas>
+      <div class="arming-overlay" id="arming-overlay">
+        <div id="arming-state">
+          <div style="text-align:center;">
+            <p style="font-size:18px;margin-bottom:20px;">Camera is ready</p>
+            <p class="arming-text">Tap Start, then leave the room.<br>Monitoring begins after a short delay.</p>
+            <button class="start-btn" id="start-btn" onclick="app.startArming()">Start Monitoring</button>
+          </div>
+        </div>
+      </div>
+      <div class="arming-overlay hidden" id="countdown-overlay">
+        <div class="arming-countdown" id="countdown-num">30</div>
+        <div class="arming-text">Leave the room now...</div>
+        <div class="arming-text" style="margin-top:8px;font-size:13px;">Monitoring starts when countdown ends</div>
+      </div>
+      <div class="camera-overlay" id="camera-status" style="display:none;">
+        <div class="status-bar">
+          <span class="tier-badge tier-sleeping" id="cam-tier-badge">Sleeping</span>
+          <span class="motion-score" id="cam-motion-score">Motion: 0</span>
+        </div>
+        <div class="status-bar">
+          <span class="connection-status" id="cam-conn-status">
+            <span class="connection-dot dot-amber"></span> Waiting for monitor...
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monitor Screen -->
+  <div id="monitor-screen" class="screen">
+    <div class="monitor-header">
+      <button class="back" onclick="app.goHome()">&larr; Back</button>
+      <span style="font-size:15px;font-weight:600;">&#128118; Baby Watcher</span>
+      <span></span>
+    </div>
+    <div class="connect-form" id="connect-form">
+      <h2>Connect to Camera</h2>
+      <p>Enter the room code shown on the camera device</p>
+      <input class="code-input" id="code-input" type="text" inputmode="text"
+             maxlength="4" placeholder="CODE" autocomplete="off" autocorrect="off" autocapitalize="characters">
+      <button class="connect-btn" id="connect-btn" onclick="app.connectMonitor()">Connect</button>
+      <div id="connect-status"></div>
+    </div>
+    <div class="monitor-view" id="monitor-view">
+      <div class="monitor-video-container">
+        <video id="monitor-video" autoplay playsinline></video>
+        <div class="no-video-msg" id="no-video-msg">Connecting to camera...</div>
+      </div>
+      <div class="monitor-status-panel">
+        <div class="monitor-tier-row">
+          <span class="monitor-tier-badge tier-sleeping" id="mon-tier-badge">Sleeping</span>
+          <div class="monitor-actions">
+            <button class="action-btn test" onclick="app.testAlarm()">&#128264; Test</button>
+            <button class="action-btn dismiss" id="dismiss-btn" onclick="app.dismissAlarm()">Dismiss</button>
+          </div>
+        </div>
+        <div class="monitor-info">
+          <span id="mon-conn-info">Connected</span>
+          <span id="mon-duration">--</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================
+// Config (simplified from config.default.yaml for client-side)
+// ============================================================
+const CONFIG = {
+  detector: {
+    fps: 5,
+    analysisWidth: 160,
+    analysisHeight: 120,
+    pixelThreshold: 30,
+    motion: {
+      smoothingWindowS: 3,
+      activeThreshold: 12,
+      calmThreshold: 6
+    }
+  },
+  tiers: {
+    stirring: { minActiveS: 3, maxActiveS: 15, cooldownS: 300 },
+    waking: { sustainedActiveS: 15, repeatStirs: 3, repeatWindowS: 300 },
+    urgent: { highScoreThreshold: 50, sustainedS: 5 }
+  },
+  armingDelayS: 30
+};
+
+const TIER = { SLEEPING: 0, STIRRING: 1, WAKING: 2, URGENT: 3 };
+const TIER_NAMES = ['sleeping', 'stirring', 'waking', 'urgent'];
+const TIER_LABELS = ['Sleeping', 'Stirring', 'Waking!', 'URGENT'];
+
+// ============================================================
+// Motion Detector
+// ============================================================
+class MotionDetector {
+  constructor(video, canvas, config) {
+    this.video = video;
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true });
+    this.config = config;
+    this.canvas.width = config.analysisWidth;
+    this.canvas.height = config.analysisHeight;
+    this.prevFrame = null;
+    this.scores = [];
+    this.running = false;
+    this.intervalId = null;
+  }
+  start() {
+    this.running = true;
+    this.prevFrame = null;
+    this.scores = [];
+    const intervalMs = 1000 / this.config.fps;
+    this.intervalId = setInterval(() => this.detect(), intervalMs);
+  }
+  stop() {
+    this.running = false;
+    if (this.intervalId) { clearInterval(this.intervalId); this.intervalId = null; }
+  }
+  detect() {
+    if (!this.running || this.video.readyState < 2) return;
+    const { analysisWidth: w, analysisHeight: h } = this.config;
+    this.ctx.drawImage(this.video, 0, 0, w, h);
+    const frame = this.ctx.getImageData(0, 0, w, h);
+    if (this.prevFrame) {
+      let changed = 0;
+      const d1 = this.prevFrame.data, d2 = frame.data, len = d1.length;
+      const pt = this.config.pixelThreshold;
+      for (let i = 0; i < len; i += 4) {
+        const g1 = (d1[i] * 77 + d1[i+1] * 150 + d1[i+2] * 29) >> 8;
+        const g2 = (d2[i] * 77 + d2[i+1] * 150 + d2[i+2] * 29) >> 8;
+        if (Math.abs(g1 - g2) > pt) changed++;
+      }
+      const raw = (changed / (len / 4)) * 100;
+      this.scores.push(raw);
+      const windowSize = this.config.fps * this.config.motion.smoothingWindowS;
+      if (this.scores.length > windowSize) this.scores.shift();
+    }
+    this.prevFrame = frame;
+  }
+  getSmoothedScore() {
+    if (this.scores.length === 0) return 0;
+    const sum = this.scores.reduce((a, b) => a + b, 0);
+    return sum / this.scores.length;
+  }
+}
+
+// ============================================================
+// Tier Classifier
+// ============================================================
+class TierClassifier {
+  constructor(config) {
+    this.config = config;
+    this.tier = TIER.SLEEPING;
+    this.activeStartTime = null;
+    this.lastCalmTime = Date.now();
+    this.stirEvents = [];
+    this.lastStirAlertTime = 0;
+  }
+  update(score) {
+    const now = Date.now();
+    const isActive = score >= this.config.motion.activeThreshold;
+    const isCalm = score < this.config.motion.calmThreshold;
+
+    if (isCalm) {
+      if (this.activeStartTime) {
+        const activeDuration = (now - this.activeStartTime) / 1000;
+        if (activeDuration >= this.config.tiers.stirring.minActiveS) {
+          this.stirEvents.push(now);
+        }
+        this.activeStartTime = null;
+      }
+      this.lastCalmTime = now;
+      // Only return to sleeping after a few seconds of calm
+      if ((now - this.lastCalmTime) > 2000 || this.tier === TIER.SLEEPING) {
+        this.tier = TIER.SLEEPING;
+      }
+      return this.tier;
+    }
+
+    if (isActive && !this.activeStartTime) {
+      this.activeStartTime = now;
+    }
+
+    if (!this.activeStartTime) return this.tier;
+
+    const activeSecs = (now - this.activeStartTime) / 1000;
+
+    // Check urgent: very high motion sustained
+    if (score >= this.config.tiers.urgent.highScoreThreshold &&
+        activeSecs >= this.config.tiers.urgent.sustainedS) {
+      this.tier = TIER.URGENT;
+      return this.tier;
+    }
+
+    // Check waking: sustained activity
+    if (activeSecs >= this.config.tiers.waking.sustainedActiveS) {
+      this.tier = TIER.WAKING;
+      return this.tier;
+    }
+
+    // Check waking: repeated stirs
+    const recentStirs = this.stirEvents.filter(
+      t => (now - t) < this.config.tiers.waking.repeatWindowS * 1000
+    );
+    if (recentStirs.length >= this.config.tiers.waking.repeatStirs) {
+      this.tier = TIER.WAKING;
+      return this.tier;
+    }
+
+    // Stirring
+    if (activeSecs >= this.config.tiers.stirring.minActiveS) {
+      this.tier = TIER.STIRRING;
+    }
+
+    return this.tier;
+  }
+  reset() {
+    this.tier = TIER.SLEEPING;
+    this.activeStartTime = null;
+    this.lastCalmTime = Date.now();
+    this.stirEvents = [];
+  }
+}
+
+// ============================================================
+// Alarm System (Web Audio API)
+// ============================================================
+class AlarmSystem {
+  constructor() {
+    this.ctx = null;
+    this.unlocked = false;
+    this.playing = false;
+    this.nodes = [];
+    this.currentTier = null;
+  }
+  unlock() {
+    if (this.unlocked) return;
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // Play a silent buffer to unlock audio on iOS
+    const buf = this.ctx.createBuffer(1, 1, 22050);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(this.ctx.destination);
+    src.start(0);
+    this.unlocked = true;
+  }
+  play(tier) {
+    if (!this.unlocked || !this.ctx) return;
+    if (this.playing && this.currentTier === tier) return;
+    this.stop();
+    this.playing = true;
+    this.currentTier = tier;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+
+    if (tier === TIER.STIRRING) {
+      this._playChime();
+    } else if (tier === TIER.WAKING) {
+      this._playAlarm();
+    } else if (tier === TIER.URGENT) {
+      this._playSiren();
+    }
+  }
+  _playChime() {
+    // Two gentle notes
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = i === 0 ? 523 : 659;
+      gain.gain.setValueAtTime(0.3, now + i * 0.3);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.3 + 0.5);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now + i * 0.3);
+      osc.stop(now + i * 0.3 + 0.6);
+      this.nodes.push(osc);
+    }
+    setTimeout(() => { this.playing = false; this.currentTier = null; }, 1000);
+  }
+  _playAlarm() {
+    // Repeating three-note ascending alarm
+    const loop = () => {
+      if (!this.playing) return;
+      const now = this.ctx.currentTime;
+      const freqs = [440, 554, 659];
+      freqs.forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = f;
+        gain.gain.setValueAtTime(0.25, now + i * 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.15 + 0.14);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now + i * 0.15);
+        osc.stop(now + i * 0.15 + 0.15);
+        this.nodes.push(osc);
+      });
+      this._alarmTimeout = setTimeout(loop, 1200);
+    };
+    loop();
+  }
+  _playSiren() {
+    // Continuous siren: oscillating frequency
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    gain.gain.value = 0.35;
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start();
+    this.nodes.push(osc);
+    const sweep = () => {
+      if (!this.playing) return;
+      const now = this.ctx.currentTime;
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.linearRampToValueAtTime(880, now + 0.5);
+      osc.frequency.linearRampToValueAtTime(440, now + 1.0);
+      this._sirenTimeout = setTimeout(sweep, 1000);
+    };
+    sweep();
+  }
+  stop() {
+    this.playing = false;
+    this.currentTier = null;
+    clearTimeout(this._alarmTimeout);
+    clearTimeout(this._sirenTimeout);
+    this.nodes.forEach(n => { try { n.stop(); } catch(e) {} });
+    this.nodes = [];
+  }
+  playTest() {
+    this.unlock();
+    const savedPlaying = this.playing;
+    const savedTier = this.currentTier;
+    this.stop();
+    this.playing = true;
+    this.currentTier = TIER.WAKING;
+    this._playAlarm();
+    setTimeout(() => {
+      this.stop();
+      this.playing = savedPlaying;
+      this.currentTier = savedTier;
+    }, 3000);
+  }
+}
+
+// ============================================================
+// Connection Manager (PeerJS)
+// ============================================================
+class ConnectionManager {
+  constructor() {
+    this.peer = null;
+    this.dataConn = null;
+    this.mediaConn = null;
+    this.roomCode = null;
+    this.role = null; // 'camera' or 'monitor'
+    this.onData = null;
+    this.onStream = null;
+    this.onConnect = null;
+    this.onDisconnect = null;
+    this.onError = null;
+    this.reconnecting = false;
+  }
+  generateCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no ambiguous chars
+    let code = '';
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+  async createRoom(stream) {
+    this.role = 'camera';
+    this.roomCode = this.generateCode();
+    this.cameraStream = stream;
+    return new Promise((resolve, reject) => {
+      this.peer = new Peer('bw-' + this.roomCode, {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        }
+      });
+      this.peer.on('open', () => resolve(this.roomCode));
+      this.peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') {
+          // Code collision, try again
+          this.roomCode = this.generateCode();
+          this.peer.destroy();
+          this.createRoom(stream).then(resolve).catch(reject);
+        } else {
+          reject(err);
+        }
+      });
+      this.peer.on('connection', (conn) => {
+        this.dataConn = conn;
+        conn.on('open', () => {
+          if (this.onConnect) this.onConnect();
+          // Send video stream to monitor
+          if (this.cameraStream) {
+            this.mediaConn = this.peer.call(conn.peer, this.cameraStream);
+          }
+        });
+        conn.on('data', (data) => { if (this.onData) this.onData(data); });
+        conn.on('close', () => { if (this.onDisconnect) this.onDisconnect(); });
+      });
+      this.peer.on('disconnected', () => {
+        if (!this.reconnecting) {
+          this.reconnecting = true;
+          setTimeout(() => { this.peer.reconnect(); this.reconnecting = false; }, 3000);
+        }
+      });
+    });
+  }
+  async joinRoom(code) {
+    this.role = 'monitor';
+    this.roomCode = code.toUpperCase();
+    return new Promise((resolve, reject) => {
+      this.peer = new Peer(undefined, {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        }
+      });
+      this.peer.on('open', () => {
+        this.dataConn = this.peer.connect('bw-' + this.roomCode, { reliable: true });
+        this.dataConn.on('open', () => {
+          if (this.onConnect) this.onConnect();
+          resolve();
+        });
+        this.dataConn.on('data', (data) => { if (this.onData) this.onData(data); });
+        this.dataConn.on('close', () => { if (this.onDisconnect) this.onDisconnect(); });
+        this.dataConn.on('error', reject);
+      });
+      this.peer.on('call', (call) => {
+        call.answer();
+        call.on('stream', (stream) => { if (this.onStream) this.onStream(stream); });
+        this.mediaConn = call;
+      });
+      this.peer.on('error', (err) => {
+        if (err.type === 'peer-unavailable') {
+          reject(new Error('Room not found. Check the code and try again.'));
+        } else {
+          reject(err);
+        }
+      });
+      this.peer.on('disconnected', () => {
+        if (!this.reconnecting) {
+          this.reconnecting = true;
+          setTimeout(() => {
+            try { this.peer.reconnect(); } catch(e) {}
+            this.reconnecting = false;
+          }, 3000);
+        }
+      });
+      // Timeout if no connection after 15s
+      setTimeout(() => {
+        if (!this.dataConn || !this.dataConn.open) {
+          reject(new Error('Could not connect. Make sure the camera is running.'));
+        }
+      }, 15000);
+    });
+  }
+  send(data) {
+    if (this.dataConn && this.dataConn.open) {
+      this.dataConn.send(data);
+    }
+  }
+  destroy() {
+    if (this.peer) { this.peer.destroy(); this.peer = null; }
+    this.dataConn = null;
+    this.mediaConn = null;
+  }
+}
+
+// ============================================================
+// App
+// ============================================================
+class App {
+  constructor() {
+    this.detector = null;
+    this.classifier = new TierClassifier(CONFIG.detector);
+    this.alarm = new AlarmSystem();
+    this.conn = new ConnectionManager();
+    this.mode = null;
+    this.monitorStartTime = null;
+    this.updateLoop = null;
+    this.wakeLock = null;
+  }
+
+  // --- Navigation ---
+  showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  goHome() {
+    this.cleanup();
+    this.showScreen('home');
+  }
+
+  // --- Camera Mode ---
+  async showCamera() {
+    this.mode = 'camera';
+    this.showScreen('camera-screen');
+    document.getElementById('arming-overlay').classList.remove('hidden');
+    document.getElementById('countdown-overlay').classList.add('hidden');
+    document.getElementById('camera-status').style.display = 'none';
+    document.getElementById('start-btn').disabled = false;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: true
+      });
+      document.getElementById('camera-video').srcObject = stream;
+      this.cameraStream = stream;
+
+      const canvas = document.getElementById('detect-canvas');
+      const video = document.getElementById('camera-video');
+      this.detector = new MotionDetector(video, canvas, CONFIG.detector);
+
+      // Set up peer connection
+      const code = await this.conn.createRoom(stream);
+      document.getElementById('room-code').textContent = code;
+
+      this.conn.onConnect = () => {
+        this._updateCameraConnStatus(true);
+      };
+      this.conn.onDisconnect = () => {
+        this._updateCameraConnStatus(false);
+      };
+
+      await this.requestWakeLock();
+    } catch (err) {
+      alert('Camera access is needed for Baby Watcher to work. Please allow camera access and try again.');
+      this.goHome();
+    }
+  }
+
+  startArming() {
+    this.alarm.unlock();
+    document.getElementById('arming-overlay').classList.add('hidden');
+    document.getElementById('countdown-overlay').classList.remove('hidden');
+    document.getElementById('start-btn').disabled = true;
+
+    let remaining = CONFIG.armingDelayS;
+    document.getElementById('countdown-num').textContent = remaining;
+
+    const countdownInterval = setInterval(() => {
+      remaining--;
+      document.getElementById('countdown-num').textContent = remaining;
+      if (remaining <= 0) {
+        clearInterval(countdownInterval);
+        this._startDetection();
+      }
+    }, 1000);
+  }
+
+  _startDetection() {
+    document.getElementById('countdown-overlay').classList.add('hidden');
+    document.getElementById('camera-status').style.display = '';
+    this.detector.start();
+    this.classifier.reset();
+
+    this.updateLoop = setInterval(() => {
+      const score = this.detector.getSmoothedScore();
+      const tier = this.classifier.update(score);
+
+      // Update camera UI
+      const badge = document.getElementById('cam-tier-badge');
+      badge.textContent = TIER_LABELS[tier];
+      badge.className = 'tier-badge tier-' + TIER_NAMES[tier];
+      document.getElementById('cam-motion-score').textContent = 'Motion: ' + Math.round(score);
+
+      // Send to monitor
+      this.conn.send({ type: 'status', tier, score: Math.round(score), ts: Date.now() });
+    }, 200);
+  }
+
+  _updateCameraConnStatus(connected) {
+    const el = document.getElementById('cam-conn-status');
+    if (connected) {
+      el.innerHTML = '<span class="connection-dot dot-green"></span> Monitor connected';
+    } else {
+      el.innerHTML = '<span class="connection-dot dot-amber"></span> Waiting for monitor...';
+    }
+  }
+
+  // --- Monitor Mode ---
+  showMonitor() {
+    this.mode = 'monitor';
+    this.showScreen('monitor-screen');
+    document.getElementById('connect-form').style.display = 'flex';
+    document.getElementById('monitor-view').classList.remove('active');
+    document.getElementById('connect-status').innerHTML = '';
+    document.getElementById('code-input').value = '';
+    document.getElementById('connect-btn').disabled = false;
+  }
+
+  async connectMonitor() {
+    const code = document.getElementById('code-input').value.trim();
+    if (code.length !== 4) {
+      document.getElementById('connect-status').innerHTML =
+        '<p class="error-msg">Enter the 4-character code from the camera device</p>';
+      return;
+    }
+
+    this.alarm.unlock();
+    document.getElementById('connect-btn').disabled = true;
+    document.getElementById('connect-status').innerHTML =
+      '<div class="connecting-msg"><div class="spinner"></div> Connecting...</div>';
+
+    this.conn.onStream = (stream) => {
+      const video = document.getElementById('monitor-video');
+      video.srcObject = stream;
+      document.getElementById('no-video-msg').style.display = 'none';
+    };
+
+    this.conn.onData = (data) => {
+      if (data.type === 'status') this._handleMonitorStatus(data);
+    };
+
+    this.conn.onConnect = () => {
+      this.monitorStartTime = Date.now();
+      document.getElementById('mon-conn-info').innerHTML =
+        '<span class="connection-dot dot-green"></span> Connected';
+    };
+
+    this.conn.onDisconnect = () => {
+      document.getElementById('mon-conn-info').innerHTML =
+        '<span class="connection-dot dot-red"></span> Connection lost!';
+      // Play alert for lost connection
+      this.alarm.play(TIER.WAKING);
+      document.getElementById('dismiss-btn').classList.add('visible');
+    };
+
+    try {
+      await this.conn.joinRoom(code);
+      document.getElementById('connect-form').style.display = 'none';
+      document.getElementById('monitor-view').classList.add('active');
+      await this.requestWakeLock();
+
+      // Update duration timer
+      this.updateLoop = setInterval(() => {
+        if (this.monitorStartTime) {
+          const elapsed = Math.floor((Date.now() - this.monitorStartTime) / 1000);
+          const mins = Math.floor(elapsed / 60);
+          const secs = elapsed % 60;
+          document.getElementById('mon-duration').textContent =
+            `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+      }, 1000);
+    } catch (err) {
+      document.getElementById('connect-status').innerHTML =
+        `<p class="error-msg">${err.message}</p>`;
+      document.getElementById('connect-btn').disabled = false;
+    }
+  }
+
+  _handleMonitorStatus(data) {
+    const { tier, score } = data;
+    const badge = document.getElementById('mon-tier-badge');
+    badge.textContent = TIER_LABELS[tier];
+    badge.className = 'monitor-tier-badge tier-' + TIER_NAMES[tier];
+
+    if (tier >= TIER.WAKING) {
+      badge.classList.add('alert-active');
+      this.alarm.play(tier);
+      document.getElementById('dismiss-btn').classList.add('visible');
+    } else if (tier === TIER.STIRRING) {
+      badge.classList.remove('alert-active');
+      this.alarm.play(tier); // gentle chime
+    } else {
+      badge.classList.remove('alert-active');
+      this.alarm.stop();
+      document.getElementById('dismiss-btn').classList.remove('visible');
+    }
+  }
+
+  testAlarm() {
+    this.alarm.playTest();
+  }
+
+  dismissAlarm() {
+    this.alarm.stop();
+    document.getElementById('dismiss-btn').classList.remove('visible');
+    const badge = document.getElementById('mon-tier-badge');
+    badge.classList.remove('alert-active');
+  }
+
+  // --- Utilities ---
+  async requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator) {
+        this.wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (e) { /* Wake lock not supported or denied */ }
+  }
+
+  cleanup() {
+    if (this.detector) { this.detector.stop(); this.detector = null; }
+    if (this.updateLoop) { clearInterval(this.updateLoop); this.updateLoop = null; }
+    this.alarm.stop();
+    this.conn.destroy();
+    this.classifier.reset();
+    if (this.cameraStream) {
+      this.cameraStream.getTracks().forEach(t => t.stop());
+      this.cameraStream = null;
+    }
+    if (this.wakeLock) { this.wakeLock.release(); this.wakeLock = null; }
+    document.getElementById('camera-video').srcObject = null;
+    document.getElementById('monitor-video').srcObject = null;
+  }
+}
+
+const app = new App();
+</script>
+</body>
+</html>
