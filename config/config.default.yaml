@@ -45,6 +45,14 @@ tiers:
       cry_seconds_in_window: 5
       min_confidence: 0.6
 
+pairing:
+  # The camera device keeps its room code instead of generating a new one every
+  # session, so the monitor does not have to re-sync a code on every connection.
+  # rotate_code_days: 0 = keep the same code until manually changed,
+  # otherwise rotate automatically after this many days (7 | 15 | 30).
+  rotate_code_days: 30
+  remember_last_code_on_monitor: true   # monitor pre-fills the last code used
+
 audio:
   enabled: true
   level_above_baseline_db: 12     # ignore sound unless this much louder than room noise
