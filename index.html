@@ -243,6 +243,119 @@
 
     .error-msg { color: var(--red); font-size: 14px; text-align: center; max-width: 300px; }
 
+    /* Home secondary links */
+    .home-links {
+      display: flex; gap: 20px; margin-top: 4px;
+    }
+    .home-links button {
+      background: none; border: none; color: var(--text-dim);
+      font-size: 14px; cursor: pointer; text-decoration: underline;
+      padding: 6px 4px;
+    }
+    .home-links button:active { opacity: 0.6; }
+
+    /* Ghost / header icon buttons */
+    .icon-btn {
+      background: none; border: 1px solid var(--surface-raised);
+      color: var(--text-dim); border-radius: 8px;
+      padding: 6px 12px; font-size: 13px; cursor: pointer;
+    }
+    .icon-btn:active { opacity: 0.6; }
+
+    /* Monitor ground-truth + feedback actions */
+    .monitor-ground-truth {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px;
+    }
+    .gt-btn {
+      flex: 1; min-width: 120px;
+      padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--surface-raised); background: var(--surface-raised);
+      color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .gt-btn:active { opacity: 0.7; }
+    .gt-btn.wentin { border-color: var(--blue); }
+    .gt-btn.false { border-color: var(--amber); display: none; }
+    .gt-btn.false.visible { display: block; }
+    .gt-btn.feedback { border-color: var(--text-dim); }
+    .gt-confirm { font-size: 12px; color: var(--green); text-align: center; min-height: 16px; }
+
+    /* Stats / metrics screen */
+    #stats-screen { padding: 0; gap: 0; align-items: stretch; }
+    .stats-header {
+      width: 100%; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface); position: sticky; top: 0; z-index: 10;
+    }
+    .stats-header .back { background: none; border: none; color: var(--text-dim); font-size: 15px; cursor: pointer; padding: 8px; }
+    .stats-body {
+      width: 100%; max-width: 640px; margin: 0 auto;
+      padding: 20px; overflow-y: auto; flex: 1;
+      -webkit-user-select: text; user-select: text;
+    }
+    .stats-section-title {
+      font-size: 13px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--text-dim);
+      margin: 24px 0 10px;
+    }
+    .stats-section-title:first-child { margin-top: 0; }
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .stat-tile {
+      background: var(--surface); border: 1px solid var(--surface-raised);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .stat-tile .val { font-size: 26px; font-weight: 700; }
+    .stat-tile .label { font-size: 12px; color: var(--text-dim); margin-top: 4px; line-height: 1.3; }
+    .stat-tile .sub { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+    .tier-dist { display: flex; flex-direction: column; gap: 8px; }
+    .tier-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .tier-row .name { width: 70px; color: var(--text-dim); text-transform: capitalize; }
+    .tier-row .bar-wrap { flex: 1; background: var(--surface); border-radius: 6px; height: 18px; overflow: hidden; }
+    .tier-row .bar { height: 100%; border-radius: 6px; }
+    .tier-row .count { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+    .stats-note { font-size: 12px; color: var(--text-dim); margin-top: 20px; line-height: 1.5; }
+    .stats-empty { color: var(--text-dim); font-size: 14px; text-align: center; padding: 40px 20px; line-height: 1.6; }
+    .danger-link { background: none; border: none; color: var(--red); font-size: 13px; cursor: pointer; text-decoration: underline; padding: 6px 0; }
+
+    /* Modal (feedback) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius);
+      width: 100%; max-width: 420px; max-height: 90dvh; overflow-y: auto;
+      padding: 24px; display: flex; flex-direction: column; gap: 16px;
+      -webkit-user-select: text; user-select: text;
+    }
+    .modal h2 { font-size: 20px; }
+    .modal p.hint { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; cursor: pointer;
+      background: var(--surface-raised); border: 1px solid var(--surface-raised); color: var(--text);
+    }
+    .chip.selected { border-color: var(--blue); color: var(--blue); }
+    .modal textarea {
+      width: 100%; min-height: 110px; resize: vertical;
+      background: var(--surface-raised); border: 1px solid var(--surface-raised);
+      border-radius: 12px; color: var(--text); font-size: 15px; padding: 12px;
+      font-family: inherit; outline: none;
+    }
+    .modal textarea:focus { border-color: var(--blue); }
+    .modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+    .modal-actions button {
+      padding: 12px 22px; border-radius: 12px; border: none;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .btn-cancel { background: var(--surface-raised); color: var(--text); }
+    .btn-send { background: var(--blue); color: #fff; }
+    .btn-send:disabled { opacity: 0.4; cursor: default; }
+    .modal .sent-msg { color: var(--green); font-size: 14px; text-align: center; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -265,6 +378,10 @@
         <span class="icon">&#128242;</span>
         <span class="label">Monitor Baby<small>Get alerts on this device</small></span>
       </button>
+    </div>
+    <div class="home-links">
+      <button onclick="app.showStats()">&#128202; View stats</button>
+      <button onclick="app.openFeedback()">&#128172; Send feedback</button>
     </div>
   </div>
 
@@ -349,10 +466,48 @@
             <button class="action-btn dismiss" id="dismiss-btn" onclick="app.dismissAlarm()">Dismiss</button>
           </div>
         </div>
+        <div class="monitor-ground-truth">
+          <button class="gt-btn wentin" onclick="app.markWentIn()">&#127939; I went in</button>
+          <button class="gt-btn false" id="false-alarm-btn" onclick="app.markFalseAlarm()">&#128128; False alarm</button>
+          <button class="gt-btn feedback" onclick="app.openFeedback()">&#128172; Feedback</button>
+        </div>
+        <div class="gt-confirm" id="gt-confirm"></div>
         <div class="monitor-info">
           <span id="mon-conn-info">Connected</span>
           <span id="mon-duration">--</span>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats / Metrics Screen -->
+  <div id="stats-screen" class="screen">
+    <div class="stats-header">
+      <button class="back" onclick="app.goHome()">&larr; Back</button>
+      <span style="font-size:15px;font-weight:600;">&#128202; Stats</span>
+      <button class="icon-btn" onclick="app.openFeedback()">&#128172; Feedback</button>
+    </div>
+    <div class="stats-body" id="stats-body"></div>
+  </div>
+
+  <!-- Feedback Modal -->
+  <div class="modal-backdrop" id="feedback-modal">
+    <div class="modal">
+      <h2>Send feedback</h2>
+      <p class="hint">Tell us anything &mdash; what's working, what's not, or an idea. This is optional and only sent when you tap Send.</p>
+      <div class="chip-row" id="feedback-chips">
+        <span class="chip" data-cat="missed">Missed a wake-up</span>
+        <span class="chip" data-cat="false">Too many false alerts</span>
+        <span class="chip" data-cat="connection">Connection trouble</span>
+        <span class="chip" data-cat="idea">Idea / request</span>
+        <span class="chip" data-cat="praise">Working well</span>
+        <span class="chip" data-cat="other">Other</span>
+      </div>
+      <textarea id="feedback-text" placeholder="Type your feedback..." maxlength="2000"></textarea>
+      <div class="sent-msg" id="feedback-sent" style="display:none;">Thanks &mdash; your feedback was saved.</div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="app.closeFeedback()">Close</button>
+        <button class="btn-send" id="feedback-send-btn" onclick="app.submitFeedback()">Send</button>
       </div>
     </div>
   </div>
@@ -378,7 +533,22 @@ const CONFIG = {
     waking: { sustainedActiveS: 15, repeatStirs: 3, repeatWindowS: 300 },
     urgent: { highScoreThreshold: 50, sustainedS: 5 }
   },
-  armingDelayS: 30
+  armingDelayS: 30,
+  metrics: {
+    enabled: true,
+    keepDays: 90,
+    batterySampleMin: 5,
+    telemetry: {
+      enabled: false,       // OPT-IN. Anonymous aggregate counters only.
+      endpoint: '',         // https endpoint; leave empty to disable
+      sendOn: 'session_end' // 'session_end' | 'daily'
+    }
+  },
+  feedback: {
+    enabled: true,
+    endpoint: '',           // optional https endpoint for feedback submissions
+    keepEntries: 100
+  }
 };
 
 // ============================================================
@@ -444,6 +614,174 @@ const CodeStore = {
   }
 };
 
+// ============================================================
+// Metrics Store
+// ------------------------------------------------------------
+// Privacy-first, on-device usage + health metrics. Everything is kept in
+// localStorage; no video, audio, snapshots, room codes or free text are ever
+// stored here. We keep compact per-day aggregate buckets (not raw event lists)
+// so the store stays tiny even over months of use.
+// ============================================================
+const MetricsStore = {
+  KEY: 'bw-metrics',
+  _cache: null,
+
+  _today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  },
+  _blankDay() {
+    return {
+      camMs: 0, monMs: 0, camSessions: 0, monSessions: 0,
+      detectMs: 0,                 // detection-active time (uptime proxy)
+      framesAnalyzed: 0, framesAttempted: 0,  // detection pipeline health
+      live: 0,                     // live-view opens (stream received)
+      tiers: { stirring: 0, waking: 0, urgent: 0 }, // entries into each tier
+      alerts: 0,                   // loud alerts fired (waking/urgent)
+      dismiss: 0,                  // alerts dismissed
+      actionCount: 0, actionMsSum: 0,  // alert -> action time (avg = sum/count)
+      wentIn: 0, missed: 0, falseAlarm: 0,  // ground truth
+      feedback: 0,
+      connDrops: 0, connUpMs: 0, connDownMs: 0,  // connection stability
+      batSamples: 0, batSum: 0, batMin: null       // battery level (%)
+    };
+  },
+  _load() {
+    if (this._cache) return this._cache;
+    let data = { installId: null, firstSeen: null, days: {} };
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      if (raw) data = JSON.parse(raw);
+    } catch (e) {}
+    if (!data.installId) {
+      // Anonymous, random, device-local id. Not tied to any person.
+      data.installId = 'bw-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    }
+    if (!data.firstSeen) data.firstSeen = Date.now();
+    if (!data.days) data.days = {};
+    this._cache = data;
+    return data;
+  },
+  _save() {
+    try { localStorage.setItem(this.KEY, JSON.stringify(this._cache)); } catch (e) {}
+  },
+  _day(dayKey) {
+    const data = this._load();
+    const key = dayKey || this._today();
+    if (!data.days[key]) data.days[key] = this._blankDay();
+    return data.days[key];
+  },
+  _prune() {
+    if (!CONFIG.metrics.keepDays) return;
+    const data = this._load();
+    const cutoff = Date.now() - CONFIG.metrics.keepDays * 86400000;
+    for (const k of Object.keys(data.days)) {
+      const t = new Date(k + 'T00:00:00').getTime();
+      if (!isNaN(t) && t < cutoff) delete data.days[k];
+    }
+  },
+
+  // Record a metric by merging a patch into today's bucket. `fn` receives the
+  // day bucket and mutates it. Keeps all the storage logic in one place.
+  record(fn) {
+    if (!CONFIG.metrics.enabled) return;
+    try {
+      const day = this._day();
+      fn(day);
+      this._prune();
+      this._save();
+    } catch (e) {}
+  },
+  installId() { return this._load().installId; },
+  firstSeen() { return this._load().firstSeen; },
+  days() { return this._load().days; },
+  dayAggregate(dayKey) { return this._load().days[dayKey] || null; },
+
+  reset() {
+    this._cache = null;
+    try { localStorage.removeItem(this.KEY); } catch (e) {}
+  }
+};
+
+// ============================================================
+// Telemetry (OPT-IN, OFF BY DEFAULT)
+// ------------------------------------------------------------
+// Sends anonymous aggregate counters only, and only when enabled with a valid
+// https endpoint. This is what makes cross-household metrics (repeating users,
+// retention, success measures) possible without a central server collecting
+// anything sensitive. Uses sendBeacon so it survives the page closing.
+// ============================================================
+const Telemetry = {
+  _cfg() { return CONFIG.metrics.telemetry || {}; },
+  isEnabled() {
+    const c = this._cfg();
+    return !!(CONFIG.metrics.enabled && c.enabled && c.endpoint && /^https:\/\//.test(c.endpoint));
+  },
+  send(reason) {
+    if (!this.isEnabled()) return;
+    try {
+      const data = MetricsStore._load();
+      const payload = {
+        schema: 1,
+        installId: data.installId,
+        firstSeen: data.firstSeen,
+        reason: reason || 'manual',
+        sentAt: Date.now(),
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        days: data.days   // aggregate counters only — no PII, no media
+      };
+      const body = JSON.stringify(payload);
+      const url = this._cfg().endpoint;
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+      } else {
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+      }
+    } catch (e) {}
+  }
+};
+
+// ============================================================
+// Feedback Store
+// ------------------------------------------------------------
+// Always-available, never-prompted. Stores locally; also POSTs to an optional
+// https endpoint when the user taps Send and one is configured.
+// ============================================================
+const FeedbackStore = {
+  KEY: 'bw-feedback',
+  list() {
+    try { return JSON.parse(localStorage.getItem(this.KEY) || '[]'); } catch (e) { return []; }
+  },
+  add(entry) {
+    const entries = this.list();
+    entries.unshift(entry);
+    const keep = CONFIG.feedback.keepEntries || 100;
+    try { localStorage.setItem(this.KEY, JSON.stringify(entries.slice(0, keep))); } catch (e) {}
+  },
+  submit(category, text) {
+    const entry = {
+      ts: Date.now(),
+      category: category || null,
+      text: (text || '').slice(0, 2000),
+      installId: MetricsStore.installId()
+    };
+    this.add(entry);
+    MetricsStore.record(d => { d.feedback++; });
+    const endpoint = CONFIG.feedback.endpoint;
+    if (endpoint && /^https:\/\//.test(endpoint)) {
+      try {
+        fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry),
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
+    }
+    return entry;
+  }
+};
+
 const TIER = { SLEEPING: 0, STIRRING: 1, WAKING: 2, URGENT: 3 };
 const TIER_NAMES = ['sleeping', 'stirring', 'waking', 'urgent'];
 const TIER_LABELS = ['Sleeping', 'Stirring', 'Waking!', 'URGENT'];
@@ -463,11 +801,18 @@ class MotionDetector {
     this.scores = [];
     this.running = false;
     this.intervalId = null;
+    // Pipeline-health counters: how many frames we actually analysed vs how
+    // many we attempted. A big gap means the browser throttled us (backgrounded
+    // tab, thermal throttling, camera stalled) — a reliability signal.
+    this.framesAttempted = 0;
+    this.framesAnalyzed = 0;
   }
   start() {
     this.running = true;
     this.prevFrame = null;
     this.scores = [];
+    this.framesAttempted = 0;
+    this.framesAnalyzed = 0;
     const intervalMs = 1000 / this.config.fps;
     this.intervalId = setInterval(() => this.detect(), intervalMs);
   }
@@ -476,7 +821,10 @@ class MotionDetector {
     if (this.intervalId) { clearInterval(this.intervalId); this.intervalId = null; }
   }
   detect() {
-    if (!this.running || this.video.readyState < 2) return;
+    if (!this.running) return;
+    this.framesAttempted++;
+    if (this.video.readyState < 2) return;
+    this.framesAnalyzed++;
     const { analysisWidth: w, analysisHeight: h } = this.config;
     this.ctx.drawImage(this.video, 0, 0, w, h);
     const frame = this.ctx.getImageData(0, 0, w, h);
@@ -856,6 +1204,16 @@ class App {
     this.monitorStartTime = null;
     this.updateLoop = null;
     this.wakeLock = null;
+    // --- metrics session state ---
+    this._camStart = null;        // camera detection session start (ms)
+    this._monStart = null;        // monitor session start (ms)
+    this._prevMonTier = TIER.SLEEPING;
+    this._lastAlertTs = null;     // when the current loud alert fired
+    this._liveOpened = false;     // live-view opened this session?
+    this._connUpStart = null;     // monitor connection currently up since
+    this._connDownStart = null;   // monitor connection currently down since
+    this._batteryLoop = null;
+    this._feedbackCat = null;
   }
 
   // --- Navigation ---
@@ -975,6 +1333,8 @@ class App {
     document.getElementById('camera-status').style.display = '';
     this.detector.start();
     this.classifier.reset();
+    this._camStart = Date.now();
+    this.startBatterySampling();
 
     this.updateLoop = setInterval(() => {
       const score = this.detector.getSmoothedScore();
@@ -1039,6 +1399,10 @@ class App {
       const video = document.getElementById('monitor-video');
       video.srcObject = stream;
       document.getElementById('no-video-msg').style.display = 'none';
+      if (!this._liveOpened) {
+        this._liveOpened = true;
+        MetricsStore.record(d => { d.live++; });
+      }
     };
 
     this.conn.onData = (data) => {
@@ -1046,12 +1410,31 @@ class App {
     };
 
     this.conn.onConnect = () => {
-      this.monitorStartTime = Date.now();
+      const now = Date.now();
+      // First successful connect = a monitor session.
+      if (this._monStart === null) {
+        this._monStart = now;
+        MetricsStore.record(d => { d.monSessions++; });
+      }
+      // Count time spent offline since the last drop, then mark the link up.
+      if (this._connDownStart !== null) {
+        const down = now - this._connDownStart;
+        MetricsStore.record(d => { d.connDownMs += down; });
+        this._connDownStart = null;
+      }
+      this._connUpStart = now;
       document.getElementById('mon-conn-info').innerHTML =
         '<span class="connection-dot dot-green"></span> Connected';
     };
 
     this.conn.onDisconnect = () => {
+      const now = Date.now();
+      if (this._connUpStart !== null) {
+        const up = now - this._connUpStart;
+        MetricsStore.record(d => { d.connUpMs += up; d.connDrops++; });
+        this._connUpStart = null;
+      }
+      this._connDownStart = now;
       document.getElementById('mon-conn-info').innerHTML =
         '<span class="connection-dot dot-red"></span> Connection lost!';
       // Play alert for lost connection
@@ -1084,15 +1467,28 @@ class App {
   }
 
   _handleMonitorStatus(data) {
-    const { tier, score } = data;
+    const { tier } = data;
+    const prev = this._prevMonTier;
     const badge = document.getElementById('mon-tier-badge');
     badge.textContent = TIER_LABELS[tier];
     badge.className = 'monitor-tier-badge tier-' + TIER_NAMES[tier];
+
+    // Metrics: count each entry into a non-sleeping state (tier distribution).
+    if (tier !== prev && tier > TIER.SLEEPING) {
+      const name = TIER_NAMES[tier];
+      MetricsStore.record(d => { if (d.tiers[name] !== undefined) d.tiers[name]++; });
+    }
+    // A loud alert fires when we escalate into waking/urgent from below waking.
+    if (tier >= TIER.WAKING && prev < TIER.WAKING) {
+      this._lastAlertTs = Date.now();
+      MetricsStore.record(d => { d.alerts++; });
+    }
 
     if (tier >= TIER.WAKING) {
       badge.classList.add('alert-active');
       this.alarm.play(tier);
       document.getElementById('dismiss-btn').classList.add('visible');
+      document.getElementById('false-alarm-btn').classList.add('visible');
     } else if (tier === TIER.STIRRING) {
       badge.classList.remove('alert-active');
       this.alarm.play(tier); // gentle chime
@@ -1101,6 +1497,25 @@ class App {
       this.alarm.stop();
       document.getElementById('dismiss-btn').classList.remove('visible');
     }
+    this._prevMonTier = tier;
+  }
+
+  // Consume the currently-active loud alert, returning how long it was active
+  // (alert -> action time in ms), or null if no alert was pending.
+  _consumeAlert() {
+    const btn = document.getElementById('false-alarm-btn');
+    if (btn) btn.classList.remove('visible');
+    if (this._lastAlertTs === null) return null;
+    const ms = Date.now() - this._lastAlertTs;
+    this._lastAlertTs = null;
+    return ms;
+  }
+  _flashConfirm(msg) {
+    const el = document.getElementById('gt-confirm');
+    if (!el) return;
+    el.textContent = msg;
+    clearTimeout(this._confirmTimer);
+    this._confirmTimer = setTimeout(() => { el.textContent = ''; }, 4000);
   }
 
   testAlarm() {
@@ -1112,6 +1527,279 @@ class App {
     document.getElementById('dismiss-btn').classList.remove('visible');
     const badge = document.getElementById('mon-tier-badge');
     badge.classList.remove('alert-active');
+    const ms = this._consumeAlert();
+    MetricsStore.record(d => {
+      d.dismiss++;
+      if (ms !== null) { d.actionCount++; d.actionMsSum += ms; }
+    });
+  }
+
+  // Ground truth: parent physically went into the room.
+  markWentIn() {
+    const ms = this._consumeAlert();
+    MetricsStore.record(d => {
+      d.wentIn++;
+      if (ms !== null) { d.actionCount++; d.actionMsSum += ms; } // alert was right (true positive)
+      else { d.missed++; }  // went in with no alert pending = a missed event (false negative)
+    });
+    this.alarm.stop();
+    document.getElementById('dismiss-btn').classList.remove('visible');
+    this._flashConfirm(ms !== null ? 'Logged \u2014 alert confirmed. Thanks.' : 'Logged as a missed event. Thanks.');
+  }
+
+  // Ground truth: the alert was a false alarm (baby did not actually need you).
+  markFalseAlarm() {
+    const ms = this._consumeAlert();
+    MetricsStore.record(d => {
+      d.falseAlarm++;
+      if (ms !== null) { d.actionCount++; d.actionMsSum += ms; }
+    });
+    this.alarm.stop();
+    document.getElementById('dismiss-btn').classList.remove('visible');
+    document.getElementById('mon-tier-badge').classList.remove('alert-active');
+    this._flashConfirm('Marked as a false alarm \u2014 this helps tuning.');
+  }
+
+  // --- Battery / thermal signal ---
+  startBatterySampling() {
+    if (!CONFIG.metrics.enabled || !navigator.getBattery) return;
+    const sample = () => {
+      navigator.getBattery().then(b => {
+        const pct = Math.round(b.level * 100);
+        MetricsStore.record(d => {
+          d.batSamples++;
+          d.batSum += pct;
+          d.batMin = (d.batMin === null) ? pct : Math.min(d.batMin, pct);
+        });
+      }).catch(() => {});
+    };
+    sample();
+    const everyMs = (CONFIG.metrics.batterySampleMin || 5) * 60000;
+    this._batteryLoop = setInterval(sample, everyMs);
+  }
+  stopBatterySampling() {
+    if (this._batteryLoop) { clearInterval(this._batteryLoop); this._batteryLoop = null; }
+  }
+
+  // --- Feedback ---
+  openFeedback() {
+    this._feedbackCat = null;
+    document.querySelectorAll('#feedback-chips .chip').forEach(c => c.classList.remove('selected'));
+    document.getElementById('feedback-text').value = '';
+    document.getElementById('feedback-sent').style.display = 'none';
+    const sendBtn = document.getElementById('feedback-send-btn');
+    sendBtn.disabled = false; sendBtn.textContent = 'Send';
+    document.getElementById('feedback-modal').classList.add('active');
+  }
+  closeFeedback() {
+    document.getElementById('feedback-modal').classList.remove('active');
+  }
+  selectFeedbackCategory(el) {
+    document.querySelectorAll('#feedback-chips .chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    this._feedbackCat = el.getAttribute('data-cat');
+  }
+  submitFeedback() {
+    const text = document.getElementById('feedback-text').value.trim();
+    if (!text && !this._feedbackCat) {
+      this._feedbackCat = 'other';
+    }
+    FeedbackStore.submit(this._feedbackCat, text);
+    document.getElementById('feedback-sent').style.display = 'block';
+    const sendBtn = document.getElementById('feedback-send-btn');
+    sendBtn.disabled = true; sendBtn.textContent = 'Sent';
+    setTimeout(() => this.closeFeedback(), 1200);
+  }
+
+  // Roll the just-ended session's totals into the metric store, then optionally
+  // flush anonymous telemetry. Safe to call repeatedly (guards reset the state).
+  _finalizeSessionMetrics() {
+    const now = Date.now();
+    let dirty = false;
+
+    if (this._camStart !== null) {
+      const dur = now - this._camStart;
+      const fa = this.detector ? this.detector.framesAttempted : 0;
+      const fn = this.detector ? this.detector.framesAnalyzed : 0;
+      MetricsStore.record(d => {
+        d.camSessions++;
+        d.camMs += dur;
+        d.detectMs += dur;
+        d.framesAttempted += fa;
+        d.framesAnalyzed += fn;
+      });
+      this._camStart = null;
+      dirty = true;
+    }
+
+    if (this._monStart !== null) {
+      const dur = now - this._monStart;
+      // close out whichever connection timer is open
+      if (this._connUpStart !== null) {
+        const up = now - this._connUpStart;
+        MetricsStore.record(d => { d.connUpMs += up; });
+        this._connUpStart = null;
+      }
+      if (this._connDownStart !== null) {
+        const down = now - this._connDownStart;
+        MetricsStore.record(d => { d.connDownMs += down; });
+        this._connDownStart = null;
+      }
+      MetricsStore.record(d => { d.monMs += dur; });
+      this._monStart = null;
+      dirty = true;
+    }
+
+    // reset per-session flags
+    this._prevMonTier = TIER.SLEEPING;
+    this._lastAlertTs = null;
+    this._liveOpened = false;
+
+    if (dirty && CONFIG.metrics.telemetry.sendOn === 'session_end') {
+      Telemetry.send('session_end');
+    }
+  }
+
+  // --- Stats dashboard ---
+  showStats() {
+    this.mode = 'stats';
+    this.showScreen('stats-screen');
+    this._renderStats();
+  }
+
+  _renderStats() {
+    const fmtDur = (ms) => {
+      if (!ms || ms < 1000) return '0m';
+      const totalMin = Math.round(ms / 60000);
+      const h = Math.floor(totalMin / 60), m = totalMin % 60;
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    };
+    const pct = (num, den) => (den > 0 ? Math.round((num / den) * 100) + '%' : '\u2013');
+    const esc = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+    const days = MetricsStore.days();
+    const keys = Object.keys(days);
+    const body = document.getElementById('stats-body');
+
+    // Empty state
+    const hasData = keys.some(k => {
+      const d = days[k];
+      return (d.camSessions + d.monSessions + d.alerts + d.wentIn + d.feedback) > 0;
+    });
+    if (!hasData) {
+      body.innerHTML = `<div class="stats-empty">No stats yet.<br>Once you run the camera or monitor a few nights, your usage, alert quality and reliability metrics will show up here.<br><br>Everything here is stored only on this device.</div>`;
+      return;
+    }
+
+    // Totals + weekly buckets
+    const T = MetricsStore._blankDay();
+    T.batMin = null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    let nightsUsed = 0, nightsThisWeek = 0, nightsLastWeek = 0;
+    let firstActive = null, lastActive = null;
+
+    for (const k of keys) {
+      const d = days[k];
+      // accumulate totals
+      T.camMs += d.camMs; T.monMs += d.monMs;
+      T.camSessions += d.camSessions; T.monSessions += d.monSessions;
+      T.detectMs += d.detectMs;
+      T.framesAnalyzed += d.framesAnalyzed; T.framesAttempted += d.framesAttempted;
+      T.live += d.live;
+      T.tiers.stirring += d.tiers.stirring; T.tiers.waking += d.tiers.waking; T.tiers.urgent += d.tiers.urgent;
+      T.alerts += d.alerts; T.dismiss += d.dismiss;
+      T.actionCount += d.actionCount; T.actionMsSum += d.actionMsSum;
+      T.wentIn += d.wentIn; T.missed += d.missed; T.falseAlarm += d.falseAlarm;
+      T.feedback += d.feedback;
+      T.connDrops += d.connDrops; T.connUpMs += d.connUpMs; T.connDownMs += d.connDownMs;
+      T.batSamples += d.batSamples; T.batSum += d.batSum;
+      if (d.batMin !== null) T.batMin = (T.batMin === null) ? d.batMin : Math.min(T.batMin, d.batMin);
+
+      const active = (d.camSessions + d.monSessions) > 0;
+      if (active) {
+        nightsUsed++;
+        const dd = new Date(k + 'T00:00:00');
+        const ageDays = Math.round((today - dd) / 86400000);
+        if (ageDays >= 0 && ageDays <= 6) nightsThisWeek++;
+        else if (ageDays >= 7 && ageDays <= 13) nightsLastWeek++;
+        if (firstActive === null || dd < firstActive) firstActive = dd;
+        if (lastActive === null || dd > lastActive) lastActive = dd;
+      }
+    }
+
+    const spanWeeks = (firstActive && lastActive)
+      ? Math.max(1, Math.ceil(((lastActive - firstActive) / 86400000 + 1) / 7)) : 1;
+    const avgNightsPerWeek = (nightsUsed / spanWeeks).toFixed(1);
+    const confirmedUseful = Math.max(0, T.alerts - T.falseAlarm);
+    const avgAction = T.actionCount > 0 ? Math.round(T.actionMsSum / T.actionCount / 1000) : null;
+    const connTotal = T.connUpMs + T.connDownMs;
+    const batAvg = T.batSamples > 0 ? Math.round(T.batSum / T.batSamples) : null;
+    const retained = nightsThisWeek > 0 && nightsLastWeek > 0;
+
+    const tierMax = Math.max(1, T.tiers.stirring, T.tiers.waking, T.tiers.urgent);
+    const tierColor = { stirring: 'var(--amber)', waking: 'var(--orange)', urgent: 'var(--red)' };
+    const tierBars = ['stirring', 'waking', 'urgent'].map(name => `
+      <div class="tier-row">
+        <span class="name">${name}</span>
+        <span class="bar-wrap"><span class="bar" style="width:${Math.round((T.tiers[name] / tierMax) * 100)}%;background:${tierColor[name]};"></span></span>
+        <span class="count">${T.tiers[name]}</span>
+      </div>`).join('');
+
+    const tile = (val, label, sub) =>
+      `<div class="stat-tile"><div class="val">${val}</div><div class="label">${label}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+
+    const telemetryLine = Telemetry.isEnabled()
+      ? 'Anonymous aggregate telemetry is ON (configured endpoint). No video, audio or feedback text is ever sent.'
+      : 'Anonymous aggregate telemetry is OFF. All metrics stay on this device. Enable it in config to measure success across households.';
+
+    body.innerHTML = `
+      <div class="stats-section-title">Usage</div>
+      <div class="stat-grid">
+        ${tile(nightsUsed, 'Nights used', `${avgNightsPerWeek}/week avg`)}
+        ${tile(nightsThisWeek, 'Nights this week', `${nightsLastWeek} last week`)}
+        ${tile(T.monSessions, 'Monitor sessions', `avg ${fmtDur(T.monSessions ? T.monMs / T.monSessions : 0)}`)}
+        ${tile(T.camSessions, 'Camera sessions', `${fmtDur(T.camMs)} filming total`)}
+        ${tile(T.live, 'Live-view opens', 'times you checked the feed')}
+      </div>
+
+      <div class="stats-section-title">Retention</div>
+      <div class="stat-grid">
+        ${tile(retained ? 'Yes' : (nightsThisWeek ? 'New' : 'Idle'), 'Repeating user', retained ? 'used this week and last' : 'needs 2 weeks running')}
+        ${tile(`${nightsThisWeek} \u2192 ${nightsLastWeek}`, 'This vs last week', 'nights used')}
+      </div>
+
+      <div class="stats-section-title">Alert quality</div>
+      <div class="stat-grid">
+        ${tile(T.alerts, 'Loud alerts fired', `${confirmedUseful} confirmed useful`)}
+        ${tile(pct(T.falseAlarm, T.alerts), 'False-alarm rate', `${T.falseAlarm} marked false`)}
+        ${tile(avgAction === null ? '\u2013' : `${avgAction}s`, 'Avg time to respond', 'alert \u2192 dismiss / went in')}
+        ${tile(T.missed, 'Missed events', 'went in with no alert')}
+        ${tile(T.wentIn, 'Times went in', 'logged by you')}
+      </div>
+      <div class="tier-dist" style="margin-top:12px;">${tierBars}</div>
+
+      <div class="stats-section-title">Reliability</div>
+      <div class="stat-grid">
+        ${tile(connTotal ? pct(T.connUpMs, connTotal) : '\u2013', 'Connection uptime', `${T.connDrops} drop${T.connDrops === 1 ? '' : 's'}`)}
+        ${tile(T.framesAttempted ? pct(T.framesAnalyzed, T.framesAttempted) : '\u2013', 'Detection health', 'frames analysed')}
+        ${tile(fmtDur(T.detectMs), 'Detection uptime', 'camera watching')}
+        ${tile(batAvg === null ? '\u2013' : `${batAvg}%`, 'Avg battery', T.batMin === null ? 'camera device' : `low ${T.batMin}%`)}
+      </div>
+
+      <div class="stats-section-title">Feedback</div>
+      <div class="stat-grid">
+        ${tile(T.feedback, 'Feedback sent', 'thank you!')}
+      </div>
+
+      <div class="stats-note">${esc(telemetryLine)}</div>
+      <button class="danger-link" onclick="app.resetStats()">Reset all stats on this device</button>
+    `;
+  }
+
+  resetStats() {
+    if (!confirm('Delete all locally-stored stats on this device? This cannot be undone.')) return;
+    MetricsStore.reset();
+    this._renderStats();
   }
 
   // --- Utilities ---
@@ -1124,6 +1812,8 @@ class App {
   }
 
   cleanup() {
+    this._finalizeSessionMetrics();
+    this.stopBatterySampling();
     if (this.detector) { this.detector.stop(); this.detector = null; }
     if (this.updateLoop) { clearInterval(this.updateLoop); this.updateLoop = null; }
     this.alarm.stop();
@@ -1140,6 +1830,18 @@ class App {
 }
 
 const app = new App();
+
+// Feedback category chips
+document.querySelectorAll('#feedback-chips .chip').forEach(chip => {
+  chip.addEventListener('click', () => app.selectFeedbackCategory(chip));
+});
+// Tap outside the feedback card to dismiss it
+document.getElementById('feedback-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'feedback-modal') app.closeFeedback();
+});
+// If the tab is closed or backgrounded mid-session, still roll up the metrics
+// (and flush telemetry via sendBeacon, which survives unload).
+window.addEventListener('pagehide', () => { try { app._finalizeSessionMetrics(); } catch (e) {} });
 </script>
 </body>
 </html>

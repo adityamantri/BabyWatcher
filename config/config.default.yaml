@@ -85,3 +85,27 @@ health:
 logging:
   keep_event_log: true        # every stir / wake / alert with timestamp, scores and snapshot
   keep_days: 14
+
+metrics:
+  # On-device usage + health metrics. Everything below is computed and stored
+  # LOCALLY in the browser (localStorage). No video, audio, snapshots or any
+  # personal data are ever recorded or sent anywhere by default.
+  enabled: true
+  keep_days: 90               # daily metric buckets older than this are pruned
+  battery_sample_min: 5       # how often to sample battery level (Battery Status API, where available)
+  telemetry:
+    # OPT-IN, OFF BY DEFAULT. When enabled, only anonymous aggregate counters
+    # (an anonymous install id + per-day totals: session counts, durations,
+    # alert tallies, connection stability) are POSTed to `endpoint`. Never any
+    # video/audio, room codes, IPs you add, or free-text feedback.
+    enabled: false
+    endpoint: ""              # e.g. https://metrics.example.com/ingest  (must be https)
+    send_on: session_end      # session_end | daily
+
+feedback:
+  # Always-available feedback button (no prompts, no "did you sleep better"
+  # questions, no morning ratings). Feedback is stored locally; if an endpoint
+  # is set it is also sent there when the user taps Send.
+  enabled: true
+  endpoint: ""                # optional https endpoint to receive feedback submissions
+  keep_entries: 100           # most recent locally-stored feedback entries to keep
