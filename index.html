@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Baby Watcher</title>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #1a1a2e;
@@ -85,6 +86,51 @@
     }
     .code-controls .new-code-btn:active { opacity: 0.6; }
     .code-rotate-note { font-size: 11px; color: var(--text-dim); margin-top: 4px; text-align: right; }
+    /* Pairing (QR + link) */
+    .pair-panel {
+      display: flex; align-items: center; gap: 16px;
+      background: var(--surface-raised); border-radius: 12px;
+      padding: 12px 16px; margin-top: 4px;
+    }
+    .pair-qr {
+      background: #fff; border-radius: 8px; padding: 8px;
+      width: 112px; height: 112px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pair-qr canvas, .pair-qr img { width: 96px; height: 96px; display: block; }
+    .pair-qr.hidden { display: none; }
+    .pair-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .pair-info .pair-hint { font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+    .pair-info .pair-hint b { color: var(--text); font-weight: 600; }
+    .share-btn {
+      background: var(--blue); border: none; color: #fff;
+      border-radius: 8px; padding: 8px 12px; font-size: 13px;
+      font-weight: 600; cursor: pointer; align-self: flex-start;
+    }
+    .share-btn:active { opacity: 0.8; }
+    /* Monitor scan */
+    .scan-btn {
+      background: var(--blue); border: none; color: #fff;
+      border-radius: 10px; padding: 14px 18px; font-size: 16px;
+      font-weight: 600; cursor: pointer; width: 100%; max-width: 300px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .scan-btn:active { opacity: 0.8; }
+    .connect-or { color: var(--text-dim); font-size: 13px; margin: 4px 0; }
+    .manual-entry { display: none; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+    .manual-entry.open { display: flex; }
+    .link-entry { color: var(--blue); font-size: 13px; background: none; border: none; cursor: pointer; text-decoration: underline; padding: 4px; }
+    #scanner-wrap { position: relative; width: 100%; max-width: 300px; display: none; }
+    #scanner-wrap.open { display: block; }
+    #scanner-video { width: 100%; border-radius: 12px; background: #000; }
+    #scanner-wrap .scan-cancel {
+      position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6);
+      color: #fff; border: none; border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    .scan-frame {
+      position: absolute; inset: 15%; border: 3px solid rgba(255,255,255,0.8);
+      border-radius: 12px; pointer-events: none;
+    }
     .saved-code-hint { font-size: 12px; color: var(--text-dim); margin-top: 8px; }
     .saved-code-hint button {
       background: none; border: none; color: var(--blue);
@@ -405,6 +451,13 @@
           <button class="new-code-btn" onclick="app.regenerateCode()">New code</button>
         </div>
         <div class="code-rotate-note" id="code-rotate-note"></div>
+        <div class="pair-panel">
+          <div class="pair-qr" id="pair-qr"></div>
+          <div class="pair-info">
+            <span class="pair-hint">Point the monitor phone's <b>camera</b> at this code, then tap the link that pops up &mdash; it connects automatically.</span>
+            <button class="share-btn" id="share-btn" onclick="app.sharePairing()">Share link instead</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="video-container">
@@ -447,10 +500,19 @@
     </div>
     <div class="connect-form" id="connect-form">
       <h2>Connect to Camera</h2>
-      <p>Enter the room code shown on the camera device</p>
-      <input class="code-input" id="code-input" type="text" inputmode="text"
-             maxlength="4" placeholder="CODE" autocomplete="off" autocorrect="off" autocapitalize="characters">
-      <button class="connect-btn" id="connect-btn" onclick="app.connectMonitor()">Connect</button>
+      <p>Scan the code shown on the camera device to connect automatically.</p>
+      <button class="scan-btn" id="scan-btn" onclick="app.startScan()">&#128247; Scan camera code</button>
+      <div id="scanner-wrap">
+        <video id="scanner-video" autoplay playsinline muted></video>
+        <div class="scan-frame"></div>
+        <button class="scan-cancel" onclick="app.stopScan()">Cancel</button>
+      </div>
+      <button class="link-entry" id="manual-toggle" onclick="app.toggleManual()">Enter code manually</button>
+      <div class="manual-entry" id="manual-entry">
+        <input class="code-input" id="code-input" type="text" inputmode="text"
+               maxlength="4" placeholder="CODE" autocomplete="off" autocorrect="off" autocapitalize="characters">
+        <button class="connect-btn" id="connect-btn" onclick="app.connectMonitor()">Connect</button>
+      </div>
       <div id="connect-status"></div>
     </div>
     <div class="monitor-view" id="monitor-view">
@@ -1251,6 +1313,7 @@ class App {
       document.getElementById('rotation-select').value = String(CodeStore.getRotationDays());
       const code = await this.conn.createRoom(stream);
       document.getElementById('room-code').textContent = code;
+      this._renderPairingQR(code);
       this._updateRotateNote();
 
       this.conn.onConnect = () => {
@@ -1299,6 +1362,7 @@ class App {
       this.conn.destroy();
       const code = await this.conn.createRoom(this.cameraStream, true);
       document.getElementById('room-code').textContent = code;
+      this._renderPairingQR(code);
       this._updateRotateNote();
       // Re-wire camera connection status callbacks (destroy() cleared the peer).
       this.conn.onConnect = () => this._updateCameraConnStatus(true);
@@ -1366,12 +1430,15 @@ class App {
     this.showScreen('monitor-screen');
     document.getElementById('connect-form').style.display = 'flex';
     document.getElementById('monitor-view').classList.remove('active');
+    document.getElementById('manual-entry').classList.remove('open');
+    document.getElementById('manual-toggle').textContent = 'Enter code manually';
     const saved = CodeStore.loadMonitorCode();
     const statusEl = document.getElementById('connect-status');
     document.getElementById('code-input').value = saved || '';
     document.getElementById('connect-btn').disabled = false;
+    // Returning user: offer a one-tap reconnect to the last camera.
     statusEl.innerHTML = saved
-      ? '<p class="saved-code-hint">Using your last code. <button onclick="app.clearMonitorCode()">Use a different code</button></p>'
+      ? '<p class="saved-code-hint"><button onclick="app.connectMonitor(\'' + saved + '\')">Reconnect to last camera (' + saved + ')</button> &middot; <button onclick="app.clearMonitorCode()">forget</button></p>'
       : '';
   }
 
@@ -1379,11 +1446,10 @@ class App {
     try { localStorage.removeItem(CodeStore.MONITOR_KEY); } catch (e) {}
     document.getElementById('code-input').value = '';
     document.getElementById('connect-status').innerHTML = '';
-    document.getElementById('code-input').focus();
   }
 
-  async connectMonitor() {
-    const code = document.getElementById('code-input').value.trim();
+  async connectMonitor(codeArg) {
+    const code = (codeArg != null ? String(codeArg) : document.getElementById('code-input').value).trim().toUpperCase();
     if (code.length !== 4) {
       document.getElementById('connect-status').innerHTML =
         '<p class="error-msg">Enter the 4-character code from the camera device</p>';
@@ -1414,6 +1480,7 @@ class App {
       // First successful connect = a monitor session.
       if (this._monStart === null) {
         this._monStart = now;
+        this.monitorStartTime = now;   // drives the on-screen duration timer
         MetricsStore.record(d => { d.monSessions++; });
       }
       // Count time spent offline since the last drop, then mark the link up.
@@ -1802,6 +1869,120 @@ class App {
     this._renderStats();
   }
 
+  // --- Pairing (QR + link) ---
+  _joinUrl(code) {
+    // A link that opens this same app straight into monitor mode and connects.
+    return location.origin + location.pathname + '#join=' + encodeURIComponent(code);
+  }
+
+  _renderPairingQR(code) {
+    const el = document.getElementById('pair-qr');
+    if (!el) return;
+    el.innerHTML = '';
+    const url = this._joinUrl(code);
+    if (typeof QRCode === 'undefined' || !QRCode.toCanvas) {
+      // Library unavailable (e.g. offline) — hide the QR; the code + Share link still work.
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    const canvas = document.createElement('canvas');
+    el.appendChild(canvas);
+    QRCode.toCanvas(canvas, url, { width: 96, margin: 0 }, (err) => {
+      if (err) { el.classList.add('hidden'); }
+    });
+  }
+
+  async sharePairing() {
+    const code = this.conn.roomCode;
+    if (!code) return;
+    const url = this._joinUrl(code);
+    const text = `Open Baby Watcher and connect to the camera (code ${code}): ${url}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Baby Watcher', text: 'Connect to the camera', url });
+        return;
+      }
+    } catch (e) { /* user cancelled or share failed — fall through to copy */ }
+    try {
+      await navigator.clipboard.writeText(url);
+      const btn = document.getElementById('share-btn');
+      if (btn) { const prev = btn.textContent; btn.textContent = 'Link copied!'; setTimeout(() => { btn.textContent = prev; }, 2000); }
+    } catch (e) {
+      prompt('Copy this link and open it on the monitor phone:', url);
+    }
+  }
+
+  // --- Monitor pairing (scan / manual) ---
+  toggleManual() {
+    const entry = document.getElementById('manual-entry');
+    const open = entry.classList.toggle('open');
+    document.getElementById('manual-toggle').textContent = open ? 'Hide manual entry' : 'Enter code manually';
+    if (open) document.getElementById('code-input').focus();
+  }
+
+  async startScan() {
+    const statusEl = document.getElementById('connect-status');
+    if (!('BarcodeDetector' in window)) {
+      // iOS Safari has no in-app scanner — the native Camera app reads the QR instead.
+      statusEl.innerHTML = '<p class="error-msg">This phone can\'t scan inside the app. Point your phone\'s regular Camera app at the code to open the connect link, or enter the code manually below.</p>';
+      document.getElementById('manual-entry').classList.add('open');
+      document.getElementById('manual-toggle').textContent = 'Hide manual entry';
+      return;
+    }
+    const wrap = document.getElementById('scanner-wrap');
+    const video = document.getElementById('scanner-video');
+    try {
+      this._scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = this._scanStream;
+      wrap.classList.add('open');
+      document.getElementById('scan-btn').style.display = 'none';
+      this._barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
+      this._scanning = true;
+      this._scanLoop(video);
+    } catch (e) {
+      statusEl.innerHTML = '<p class="error-msg">Couldn\'t open the camera to scan. Enter the code manually below.</p>';
+      document.getElementById('manual-entry').classList.add('open');
+    }
+  }
+
+  async _scanLoop(video) {
+    if (!this._scanning) return;
+    try {
+      const codes = await this._barcodeDetector.detect(video);
+      if (codes && codes.length) {
+        const found = this._extractCode(codes[0].rawValue);
+        if (found) {
+          this.stopScan();
+          this.connectMonitor(found);
+          return;
+        }
+      }
+    } catch (e) { /* transient detect error — keep scanning */ }
+    this._scanRAF = requestAnimationFrame(() => this._scanLoop(video));
+  }
+
+  _extractCode(raw) {
+    if (!raw) return null;
+    // QR may hold the full join URL or just a bare code.
+    const m = String(raw).match(/[#?&]join=([^&]+)/i);
+    let code = m ? decodeURIComponent(m[1]) : raw;
+    code = code.trim().toUpperCase();
+    return /^[A-Z0-9]{4}$/.test(code) ? code : null;
+  }
+
+  stopScan() {
+    this._scanning = false;
+    if (this._scanRAF) { cancelAnimationFrame(this._scanRAF); this._scanRAF = null; }
+    if (this._scanStream) { this._scanStream.getTracks().forEach(t => t.stop()); this._scanStream = null; }
+    const wrap = document.getElementById('scanner-wrap');
+    if (wrap) wrap.classList.remove('open');
+    const btn = document.getElementById('scan-btn');
+    if (btn) btn.style.display = '';
+    const v = document.getElementById('scanner-video');
+    if (v) v.srcObject = null;
+  }
+
   // --- Utilities ---
   async requestWakeLock() {
     try {
@@ -1814,6 +1995,7 @@ class App {
   cleanup() {
     this._finalizeSessionMetrics();
     this.stopBatterySampling();
+    this.stopScan();
     if (this.detector) { this.detector.stop(); this.detector = null; }
     if (this.updateLoop) { clearInterval(this.updateLoop); this.updateLoop = null; }
     this.alarm.stop();
@@ -1842,6 +2024,32 @@ document.getElementById('feedback-modal').addEventListener('click', (e) => {
 // If the tab is closed or backgrounded mid-session, still roll up the metrics
 // (and flush telemetry via sendBeacon, which survives unload).
 window.addEventListener('pagehide', () => { try { app._finalizeSessionMetrics(); } catch (e) {} });
+
+// Deep link: a QR / shared link like "...#join=ABCD" opens straight into
+// monitor mode and connects automatically — no typing, no scanning in-app.
+(function handleJoinLink() {
+  const parse = () => {
+    const src = (location.hash || '') + '&' + (location.search || '');
+    const m = src.match(/[#?&]join=([^&]+)/i);
+    if (!m) return null;
+    const code = decodeURIComponent(m[1]).trim().toUpperCase();
+    return /^[A-Z0-9]{4}$/.test(code) ? code : null;
+  };
+  const go = () => {
+    const code = parse();
+    if (!code) return;
+    // Clear the hash so a refresh doesn't force a reconnect loop.
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    app.showMonitor();
+    document.getElementById('code-input').value = code;
+    app.connectMonitor(code);
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', go);
+  } else {
+    go();
+  }
+})();
 </script>
 </body>
 </html>
